@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { C, S } from '../App';
-
+import { saveStudent } from '../db';
 function Assessment({ students, courseUnits, setStudents }) {
   const [selectedYear, setSelectedYear] = useState('Year I');
   const [selectedSemester, setSelectedSemester] = useState('Semester I');
@@ -55,16 +55,9 @@ function Assessment({ students, courseUnits, setStudents }) {
   const handleSave = () => {
     setStudents(prev => prev.map(s => {
       if (!editData[s.studentId]) return s;
-      return {
-        ...s,
-        assessment: {
-          ...s.assessment,
-          [key]: {
-            midSem: editData[s.studentId].mid,
-            endSem: editData[s.studentId].end,
-          },
-        },
-      };
+      const updated = { ...s, assessment: { ...s.assessment, [key]: { midSem: editData[s.studentId].mid, endSem: editData[s.studentId].end } } };
+      saveStudent(updated);
+      return updated;
     }));
     setSaved(true);
     setEditMode(false);

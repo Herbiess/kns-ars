@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { C, S } from '../App';
-
+import { saveGradingScale } from '../db';
 const DEFAULT_SCALE = [
   { min: 90, max: 100, grade: 'A+', points: 5.0, label: 'Exceptional' },
   { min: 80, max: 89, grade: 'A', points: 5.0, label: 'Excellent' },
@@ -40,10 +40,14 @@ function GradingScale({ gradingScale, setGradingScale }) {
     if (min >= max) return setError('Minimum must be less than maximum.');
     const entry = { min, max, grade: form.grade.trim(), points: Number(form.points), label: form.label.trim() };
     if (editingIndex !== null) {
-      setGradingScale(prev => { const u = [...prev]; u[editingIndex] = entry; return u.sort((a, b) => b.min - a.min); });
+      const updated = [...gradingScale]; updated[editingIndex] = entry; updated.sort((a, b) => b.min - a.min);
+      setGradingScale(updated);
+      saveGradingScale(updated);
       setEditingIndex(null);
     } else {
-      setGradingScale(prev => [...prev, entry].sort((a, b) => b.min - a.min));
+      const updated = [...gradingScale, entry].sort((a, b) => b.min - a.min);
+    setGradingScale(updated);
+    saveGradingScale(updated);
     }
     setForm({ min: '', max: '', grade: '', points: '', label: '' }); setError('');
   };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { C, S } from '../App';
-
+import { saveStudent } from '../db';
 const FAIL_MARK = 50;
 
 function getGradeInfo(marks, scale) {
@@ -79,7 +79,9 @@ function MarksEntry({ students, courseUnits, gradingScale, setStudents }) {
       });
       const finalMarks = { ...marksForm };
       Object.entries(retakeForm).forEach(([code, rm]) => { if (rm !== '' && rm !== undefined) finalMarks[code] = rm; });
-      return { ...s, marks: { ...s.marks, [key]: finalMarks }, originalMarks: { ...s.originalMarks, [key]: { ...marksForm } }, retakeMarks: { ...s.retakeMarks, [key]: { ...retakeForm } }, retakes: { ...s.retakes, [key]: newRetakeCounts } };
+      const updated = { ...s, marks: { ...s.marks, [key]: finalMarks }, originalMarks: { ...s.originalMarks, [key]: { ...marksForm } }, retakeMarks: { ...s.retakeMarks, [key]: { ...retakeForm } }, retakes: { ...s.retakes, [key]: newRetakeCounts } };
+      saveStudent(updated);
+      return updated;
     }));
     setSaved(true); setEditMode(false); setError('');
   };

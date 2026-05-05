@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { C, S } from '../App';
-
+import { saveStudent } from '../db';
 function Students({ students, setStudents }) {
   const [screen, setScreen] = useState('list');
   const [photoPreview, setPhotoPreview] = useState(null);
@@ -20,10 +20,17 @@ function Students({ students, setStudents }) {
     if (!form.studentId.trim()) return setError('Student ID is required.');
     if (!form.dateOfAdmission) return setError('Date of admission is required.');
     if (!editingId) {
-      if (students.find(s => s.studentId === form.studentId.trim())) return setError('Student ID already exists.');
+    const newStudent = { ...form, firstName: form.firstName.trim(), middleName: form.middleName.trim(), surname: form.surname.trim(), studentId: form.studentId.trim(), photo: photoPreview, status: 'active', marks: {} };
+    setStudents(prev => [...prev, newStudent]);
+    saveStudent(newStudent);
     }
     if (editingId) {
-      setStudents(prev => prev.map(s => s.studentId !== editingId ? s : { ...s, ...form, firstName: form.firstName.trim(), middleName: form.middleName.trim(), surname: form.surname.trim(), photo: photoPreview || s.photo }));
+      setStudents(prev => prev.map(s => {
+        if (s.studentId !== editingId) return s;
+        const updated = { ...s, ...form, firstName: form.firstName.trim(), middleName: form.middleName.trim(), surname: form.surname.trim(), photo: photoPreview || s.photo };
+        saveStudent(updated);
+        return updated;
+      }));
     } else {
       setStudents(prev => [...prev, { ...form, firstName: form.firstName.trim(), middleName: form.middleName.trim(), surname: form.surname.trim(), studentId: form.studentId.trim(), photo: photoPreview, status: 'active', marks: {} }]);
     }
@@ -42,22 +49,34 @@ function Students({ students, setStudents }) {
     const clean = reason.trim().toLowerCase();
     if (clean !== 'academic' && clean !== 'discipline') return alert('Please type "academic" or "discipline".');
     if (window.confirm(`Confirm dismissal for ${clean} reasons?`)) {
-      setStudents(prev => prev.map(s => s.studentId === studentId ? { ...s, status: 'dismissed', dismissalReason: clean } : s));
+      setStudents(prev => prev.map(s => {
+        if (s.studentId !== studentId) return s;
+        const updated = { ...s, status: 'dismissed', dismissalReason: clean };
+        saveStudent(updated);
+        return updated;
+      }));
     }
   };
 
   const handlePromote = (studentId) => {
     setStudents(prev => prev.map(s => {
       if (s.studentId !== studentId) return s;
-      if (s.year === 'Year I') return { ...s, year: 'Year II' };
-      if (s.year === 'Year II') return { ...s, year: 'Year III' };
-      return s;
+      let updated = s;
+      if (s.year === 'Year I') updated = { ...s, year: 'Year II' };
+      else if (s.year === 'Year II') updated = { ...s, year: 'Year III' };
+      saveStudent(updated);
+      return updated;
     }));
   };
 
   const handleGraduate = (studentId) => {
     if (window.confirm('Mark this student as graduated?')) {
-      setStudents(prev => prev.map(s => s.studentId === studentId ? { ...s, status: 'graduated', graduationYear: new Date().getFullYear() } : s));
+      setStudents(prev => prev.map(s => {
+        if (s.studentId !== studentId) return s;
+        const updated = { ...s, status: 'graduated', graduationYear: new Date().getFullYear() };
+        saveStudent(updated);
+        return updated;
+      }));
     }
   };
 

@@ -12,6 +12,7 @@ import Assessment from './components/Assessment';
 import Alumni from './components/Alumni';
 import GraduatePortal from './components/GraduatePortal';
 import { LogoCrest } from './components/GraduatePortal';
+import { getStudents, getCourseUnits, getGradingScale, getSettings, saveStudent, saveCourseUnit, deleteCourseUnit, saveGradingScale, saveSettings } from './db';
 export const C = {
   primary: '#1a3a6b',
   primaryDark: '#122a52',
@@ -63,24 +64,30 @@ function AdminApp() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [currentScreen, setCurrentScreen] = useState('dashboard');
 
-  const [students, setStudents] = useState(() => {
-    const s = localStorage.getItem('kns_students'); return s ? JSON.parse(s) : [];
-  });
-  const [courseUnits, setCourseUnits] = useState(() => {
-    const s = localStorage.getItem('kns_courseUnits'); return s ? JSON.parse(s) : {};
-  });
-  const [gradingScale, setGradingScale] = useState(() => {
-    const s = localStorage.getItem('kns_gradingScale'); return s ? JSON.parse(s) : [];
-  });
-  const [settings, setSettings] = useState(() => {
-    const s = localStorage.getItem('kns_settings'); return s ? JSON.parse(s) : {};
-  });
+  const [students, setStudents] = useState([]);
+  const [courseUnits, setCourseUnits] = useState({});
+  const [gradingScale, setGradingScale] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => { localStorage.setItem('kns_students', JSON.stringify(students)); }, [students]);
-  useEffect(() => { localStorage.setItem('kns_courseUnits', JSON.stringify(courseUnits)); }, [courseUnits]);
-  useEffect(() => { localStorage.setItem('kns_gradingScale', JSON.stringify(gradingScale)); }, [gradingScale]);
-  useEffect(() => { localStorage.setItem('kns_settings', JSON.stringify(settings)); }, [settings]);
-
+  // Load all data from Supabase on startup
+  useEffect(() => {
+    async function loadAll() {
+      setLoading(true);
+      const [s, cu, gs, st] = await Promise.all([
+        getStudents(),
+        getCourseUnits(),
+        getGradingScale(),
+        getSettings(),
+      ]);
+      setStudents(s);
+      setCourseUnits(cu);
+      setGradingScale(gs);
+      setSettings(st);
+      setLoading(false);
+    }
+    loadAll();
+  }, []);
   const ADMIN_PASSWORD = 'KNS2024admin';
   const handleLogin = () => {
     if (password === ADMIN_PASSWORD) { setLoggedIn(true); setError(''); }
@@ -99,7 +106,17 @@ function AdminApp() {
     { key: 'alumni', label: 'Alumni' },
     { key: 'settings', label: 'Settings' },
   ];
-
+if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', background: C.pageBg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Inter, Segoe UI, system-ui, sans-serif' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 48, height: 48, border: `4px solid ${C.border}`, borderTop: `4px solid ${C.primary}`, borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 1s linear infinite' }} />
+          <div style={{ fontSize: 14, color: C.textLight }}>Loading KNS Academic Records System...</div>
+        </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
   if (loggedIn) {
     return (
       <div style={{ minHeight: '100vh', background: C.pageBg, fontFamily: 'Segoe UI, system-ui, sans-serif' }}>

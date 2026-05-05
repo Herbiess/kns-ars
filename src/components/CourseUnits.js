@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { C, S } from '../App';
-
+import { saveCourseUnit, deleteCourseUnit } from '../db';
 function CourseUnits({ courseUnits, setCourseUnits }) {
   const [selectedYear, setSelectedYear] = useState('Year I');
   const [selectedSemester, setSelectedSemester] = useState('Semester I');
@@ -15,13 +15,16 @@ function CourseUnits({ courseUnits, setCourseUnits }) {
     if (!form.code.trim()) return setError('Unit code is required.');
     if (!form.name.trim()) return setError('Unit name is required.');
     if (currentUnits.find(u => u.code.toLowerCase() === form.code.trim().toLowerCase())) return setError('Unit code already exists for this semester.');
-    setCourseUnits(prev => ({ ...prev, [key]: [...(prev[key] || []), { code: form.code.trim().toUpperCase(), name: form.name.trim() }] }));
+    const newUnit = { code: form.code.trim().toUpperCase(), name: form.name.trim() };
+    setCourseUnits(prev => ({ ...prev, [key]: [...(prev[key] || []), newUnit] }));
+    saveCourseUnit(key, newUnit);
     setForm({ code: '', name: '' }); setError(''); setShowForm(false);
   };
 
   const handleDelete = (code) => {
     if (window.confirm('Delete this course unit?')) {
       setCourseUnits(prev => ({ ...prev, [key]: (prev[key] || []).filter(u => u.code !== code) }));
+      deleteCourseUnit(key, code);
     }
   };
 

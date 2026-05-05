@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { C, S } from '../App';
-
+import { saveSettings } from '../db';
 function Settings({ settings, setSettings }) {
   const [form, setForm] = useState({
     maxRetakesSemester: settings.maxRetakesSemester || '',
@@ -22,7 +22,9 @@ function Settings({ settings, setSettings }) {
 
   const handleSave = () => {
     if (!form.maxRetakesSemester || !form.maxRetakesYear || !form.maxRetakesOverall) return alert('Please fill all retake limits.');
-    setSettings(prev => ({ ...prev, maxRetakesSemester: Number(form.maxRetakesSemester), maxRetakesYear: Number(form.maxRetakesYear), maxRetakesOverall: Number(form.maxRetakesOverall) }));
+    const updated = { ...settings, maxRetakesSemester: Number(form.maxRetakesSemester), maxRetakesYear: Number(form.maxRetakesYear), maxRetakesOverall: Number(form.maxRetakesOverall) };
+    setSettings(updated);
+    saveSettings(updated);
     setSaved(true);
   };
 
@@ -32,13 +34,17 @@ function Settings({ settings, setSettings }) {
     const closeDate = addWorkingDays(now, days);
     const key = `${year}-${semester}`;
     const releaseKey = type === 'final' ? `final_${key}` : `release_${key}`;
-    setSettings(prev => ({ ...prev, releases: { ...prev.releases, [releaseKey]: { releasedAt: now.toISOString(), closesAt: closeDate.toISOString(), open: true, type } } }));
+   const updated = { ...settings, releases: { ...settings.releases, [releaseKey]: { releasedAt: now.toISOString(), closesAt: closeDate.toISOString(), open: true, type } } };
+    setSettings(updated);
+    saveSettings(updated);
     alert(`Results released. Closes on ${closeDate.toDateString()}.`);
   };
 
   const handleClose = (releaseKey) => {
     if (window.confirm('Close this result window?')) {
-      setSettings(prev => ({ ...prev, releases: { ...prev.releases, [releaseKey]: { ...prev.releases?.[releaseKey], open: false } } }));
+      const updated = { ...settings, releases: { ...settings.releases, [releaseKey]: { ...settings.releases?.[releaseKey], open: false } } };
+      setSettings(updated);
+      saveSettings(updated);
     }
   };
 
@@ -46,14 +52,18 @@ function Settings({ settings, setSettings }) {
     const now = new Date();
     const days = releaseKey.startsWith('final') ? 5 : 7;
     const closeDate = addWorkingDays(now, days);
-    setSettings(prev => ({ ...prev, releases: { ...prev.releases, [releaseKey]: { ...prev.releases?.[releaseKey], open: true, releasedAt: now.toISOString(), closesAt: closeDate.toISOString() } } }));
+    const updated = { ...settings, releases: { ...settings.releases, [releaseKey]: { ...settings.releases?.[releaseKey], open: true, releasedAt: now.toISOString(), closesAt: closeDate.toISOString() } } };
+    setSettings(updated);
+    saveSettings(updated);
     alert(`Reopened. Closes on ${closeDate.toDateString()}.`);
   };
 
   const handleReleaseGradList = (year) => {
     const now = new Date();
     const closeDate = addWorkingDays(now, 5);
-    setSettings(prev => ({ ...prev, graduationLists: { ...prev.graduationLists, [year]: { releasedAt: now.toISOString(), closesAt: closeDate.toISOString(), open: true } } }));
+    const updated = { ...settings, graduationLists: { ...settings.graduationLists, [year]: { releasedAt: now.toISOString(), closesAt: closeDate.toISOString(), open: true } } };
+    setSettings(updated);
+    saveSettings(updated);
     alert(`Graduation list released. Closes on ${closeDate.toDateString()}.`);
   };
 
