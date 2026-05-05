@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { LogoCrest } from './GraduatePortal';
+import { useState, useEffect } from 'react';
+import { getStudents, getCourseUnits, getGradingScale, getSettings } from '../db';
 function getGradeInfo(marks, scale) {
   if (!scale || scale.length === 0) return { grade: '—', points: 0, label: '—' };
   if (marks === '' || marks === null || marks === undefined) return { grade: '—', points: 0, label: '—' };
@@ -22,11 +24,28 @@ function StudentPortal() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [student, setStudent] = useState(null);
 
-  const students = JSON.parse(localStorage.getItem('kns_students') || '[]');
-  const courseUnits = JSON.parse(localStorage.getItem('kns_courseUnits') || '{}');
-  const gradingScale = JSON.parse(localStorage.getItem('kns_gradingScale') || '[]');
-  const settings = JSON.parse(localStorage.getItem('kns_settings') || '{}');
+  const [students, setStudents] = useState([]);
+  const [courseUnits, setCourseUnits] = useState({});
+  const [gradingScale, setGradingScale] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [loadingData, setLoadingData] = useState(true);
 
+  useEffect(() => {
+    async function loadAll() {
+      const [s, cu, gs, st] = await Promise.all([
+        getStudents(),
+        getCourseUnits(),
+        getGradingScale(),
+        getSettings(),
+      ]);
+      setStudents(s);
+      setCourseUnits(cu);
+      setGradingScale(gs);
+      setSettings(st);
+      setLoadingData(false);
+    }
+    loadAll();
+  }, []);
   const isReleaseOpen = (releaseKey) => {
     const release = settings.releases?.[releaseKey];
     if (!release || !release.open) return false;
@@ -316,5 +335,15 @@ function StudentPortal() {
     </div>
   );
 }
-
+if (loadingData) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#f4f6f8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Inter, Segoe UI, sans-serif' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ width: 40, height: 40, border: '4px solid #d0d7e3', borderTop: '4px solid #1a3a6b', borderRadius: '50%', margin: '0 auto 14px', animation: 'spin 1s linear infinite' }} />
+          <div style={{ fontSize: 13, color: '#6b7a8d' }}>Loading...</div>
+        </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 export default StudentPortal;

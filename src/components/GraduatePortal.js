@@ -1,13 +1,25 @@
 import { useState } from 'react';
-
+import { useState, useEffect } from 'react';
+import { getStudents, getSettings } from '../db';
 function GraduatePortal() {
   const [studentId, setStudentId] = useState('');
   const [error, setError] = useState('');
   const [loggedIn, setLoggedIn] = useState(false);
   const [student, setStudent] = useState(false);
 
-  const students = JSON.parse(localStorage.getItem('kns_students') || '[]');
-  const settings = JSON.parse(localStorage.getItem('kns_settings') || '{}');
+  const [students, setStudents] = useState([]);
+  const [settings, setSettings] = useState({});
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    async function loadAll() {
+      const [s, st] = await Promise.all([getStudents(), getSettings()]);
+      setStudents(s);
+      setSettings(st);
+      setLoadingData(false);
+    }
+    loadAll();
+  }, []);
 
   const isGradListOpen = () => {
     const gradListYear = '2024/2025';
